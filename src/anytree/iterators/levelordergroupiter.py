@@ -55,5 +55,5 @@ class LevelOrderGroupIter(AbstractIter):
     def _get_grandchildren(children, stop):
         next_children = []
         for child in children:
-            next_children = next_children + AbstractIter._get_children(child.children, stop)
+            next_children += AbstractIter._get_children(child.children, stop)
         return next_children
