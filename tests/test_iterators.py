@@ -1,3 +1,5 @@
+import sys
+
 from anytree import (
     LevelGroupOrderIter,
     LevelOrderGroupIter,
@@ -57,6 +59,14 @@ def test_postorder():
     eq_(next(it), a)
     eq_(next(it), c)
     eq_(list(it), [e, d, b, h, i, g, f])
+
+
+def test_postorder_deep_tree():
+    nodes = [Node(0)]
+    for index in range(1, sys.getrecursionlimit() + 1):
+        nodes.append(Node(index, children=[nodes[-1]]))
+
+    assert list(PostOrderIter(nodes[-1])) == nodes
 
 
 def test_levelorder():

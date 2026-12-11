@@ -37,13 +37,19 @@ class PostOrderIter(AbstractIter):
 
     @staticmethod
     def _iter(children, filter_, stop, maxlevel):
-        return PostOrderIter.__next(children, 1, filter_, stop, maxlevel)
+        # Yield each parent after exhausting its children.
+        stack = [(None, iter(children))]
+        while stack:
+            parent, siblings = stack[-1]
+            child = next(siblings, None)
+            if child is None:
+                stack.pop()
+                if parent is not None and filter_(parent):
+                    yield parent
+                continue
 
-    @staticmethod
-    def __next(children, level, filter_, stop, maxlevel):
-        if not AbstractIter._abort_at_level(level, maxlevel):
-            for child in children:
-                grandchildren = AbstractIter._get_children(child.children, stop)
-                yield from PostOrderIter.__next(grandchildren, level + 1, filter_, stop, maxlevel)
-                if filter_(child):
-                    yield child
+            grandchildren = AbstractIter._get_children(child.children, stop)
+            if grandchildren and not AbstractIter._abort_at_level(len(stack) + 1, maxlevel):
+                stack.append((child, iter(grandchildren)))
+            elif filter_(child):
+                yield child
