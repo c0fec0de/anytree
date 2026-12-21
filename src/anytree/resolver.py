@@ -135,8 +135,8 @@ class Resolver:
         Behaves identical to :any:`get`, but accepts wildcards and returns
         a list of found nodes.
 
-        * `*` matches any characters, except '/'.
-        * `?` matches a single character, except '/'.
+        * `*` matches any characters, except the path separator.
+        * `?` matches a single character, except the path separator.
 
         An example module tree:
 
@@ -205,7 +205,8 @@ class Resolver:
         >>> relaxedresolver.glob(top, "..")
         []
         """
-        node, parts = self.__start(node, path, self.__match)
+        sep = node.separator
+        node, parts = self.__start(node, path, lambda name, pat: self.__match(name, pat, sep))
         if node is None and self.relax:
             return []
         return self.__glob(node, parts)
@@ -275,7 +276,7 @@ class Resolver:
         for child in node.children:
             name = _getattr(child, self.pathattr)
             try:
-                if self.__match(name, pat):
+                if self.__match(name, pat, node.separator):
                     if remainder:
                         matches += self.__glob(child, remainder)
                     else:
@@ -290,7 +291,10 @@ class Resolver:
         """Return `True` is a wildcard."""
         return "?" in path or "*" in path
 
-    def __match(self, name, pat):
+    def __match(self, name, pat, sep):
+        # The pattern is already split into path components.
+        if sep in name:
+            return False
         k = (pat, self.ignorecase)
         try:
             re_pat = Resolver._match_cache[k]

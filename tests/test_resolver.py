@@ -108,6 +108,27 @@ def test_glob():
         r.glob(top, "/sub0/**/sub0")
 
 
+def test_glob_separator():
+    """Wildcards cannot consume a path separator inside a node name."""
+    resolver = Resolver()
+    for sep, other in (("/", ":"), (":", "/"), ("::", ":")):
+        root = Node("root", separator=sep)
+        Node(f"a{sep}b", parent=root)
+        valid = Node(f"a{other}b", parent=root)
+        short = Node("ab", parent=root)
+        assert resolver.glob(root, "a?b") == [valid]
+        assert resolver.glob(root, "a*b") == [valid, short]
+
+
+def test_glob_root_separator():
+    """Absolute paths apply the same wildcard rules to the root."""
+    root = Node("a/b")
+    for path in ("/a?b", "/a*b"):
+        with raises(at.ResolverError):
+            Resolver().glob(root, path)
+        assert Resolver(relax=True).glob(root, path) == []
+
+
 def test_glob_relaxed():
     """Wildcard relaxed."""
     top = at.Node("top", parent=None)
