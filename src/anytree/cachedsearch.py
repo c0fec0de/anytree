@@ -1,52 +1,60 @@
 """
 Node Searching with Cache.
 
-.. note:: These functions require https://pypi.org/project/fastcache/, otherwise caching is not active.
+Each search function caches up to 32 results for hashable arguments.
+Calls with unhashable arguments bypass the cache.
+
+Use cached searches on stable trees. After modifying the tree or changing
+the state used by a filter, clear each affected function's cache, for
+example with ``findall.cache_clear()``, or use :any:`search` instead.
 """
 
+from functools import lru_cache, wraps
+
 from . import search
-
-# fastcache is optional
-try:
-    from fastcache import clru_cache as _cache
-except ImportError:
-    from functools import wraps
-
-    # dummy decorator which does NOT cache
-    def _cache(size):
-        # pylint: disable=W0613
-        def decorator(func):
-            @wraps(func)
-            def wrapped(*args, **kwargs):
-                return func(*args, **kwargs)
-
-            return wrapped
-
-        return decorator
-
 
 CACHE_SIZE = 32
 
 
-@_cache(CACHE_SIZE)
+def _cache(func):
+    @lru_cache(maxsize=CACHE_SIZE)
+    def cached(_node_id, node, *args, **kwargs):
+        return func(node, *args, **kwargs)
+
+    @wraps(func)
+    def wrapped(node, *args, **kwargs):
+        # Check the key separately so a TypeError in a filter never retries the search.
+        try:
+            hash((node, args, tuple(kwargs.values())))
+        except TypeError:
+            return func(node, *args, **kwargs)
+        # Equal nodes can be the roots of different trees.
+        return cached(id(node), node, *args, **kwargs)
+
+    wrapped.cache_clear = cached.cache_clear
+    wrapped.cache_info = cached.cache_info
+    return wrapped
+
+
+@_cache
 def findall(node, filter_=None, stop=None, maxlevel=None, mincount=None, maxcount=None):
     """Identical to :any:`search.findall` but cached."""
     return search.findall(node, filter_=filter_, stop=stop, maxlevel=maxlevel, mincount=mincount, maxcount=maxcount)
 
 
-@_cache(CACHE_SIZE)
+@_cache
 def findall_by_attr(node, value, name="name", maxlevel=None, mincount=None, maxcount=None):
     """Identical to :any:`search.findall_by_attr` but cached."""
     return search.findall_by_attr(node, value, name=name, maxlevel=maxlevel, mincount=mincount, maxcount=maxcount)
 
 
-@_cache(CACHE_SIZE)
+@_cache
 def find(node, filter_=None, stop=None, maxlevel=None):
     """Identical to :any:`search.find` but cached."""
     return search.find(node, filter_=filter_, stop=stop, maxlevel=maxlevel)
 
 
-@_cache(CACHE_SIZE)
+@_cache
 def find_by_attr(node, value, name="name", maxlevel=None):
     """Identical to :any:`search.find_by_attr` but cached."""
     return search.find_by_attr(node, value, name=name, maxlevel=maxlevel)
