@@ -1,8 +1,7 @@
 """
 Node Searching.
 
-.. note:: You can speed-up node searching, by installing https://pypi.org/project/fastcache/ and
-          using :any:`cachedsearch`.
+.. note:: For repeated searches on a stable tree, see :any:`cachedsearch`.
 """
 
 from anytree.iterators import PreOrderIter
