@@ -1,3 +1,8 @@
+from types import MemberDescriptorType
+
+from anytree.node import LightNodeMixin
+
+
 class DictExporter:
     """
     Tree to dictionary exporter.
@@ -74,7 +79,21 @@ class DictExporter:
     @staticmethod
     def _iter_attr_values(node):
         # pylint: disable=C0103
-        for k, v in node.__dict__.items():
+        if isinstance(node, LightNodeMixin):
+            attrs = dict(getattr(node, "__dict__", {}))
+            for cls in type(node).__mro__:
+                if cls is LightNodeMixin:
+                    continue
+                for name, descriptor in vars(cls).items():
+                    if isinstance(descriptor, MemberDescriptorType) and name not in attrs:
+                        try:
+                            attrs[name] = descriptor.__get__(node)
+                        except AttributeError:
+                            # An optional slot need not have been assigned.
+                            pass
+        else:
+            attrs = node.__dict__
+        for k, v in attrs.items():
             if k in ("_NodeMixin__children", "_NodeMixin__parent"):
                 continue
             yield k, v

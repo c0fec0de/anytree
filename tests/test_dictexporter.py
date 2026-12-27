@@ -1,4 +1,4 @@
-from anytree import AnyNode, Node, NodeMixin
+from anytree import AnyNode, LightNodeMixin, Node, NodeMixin
 from anytree.exporter import DictExporter
 
 from .helper import eq_
@@ -131,3 +131,41 @@ def test_dict_exporter_mixin():
             ],
         },
     )
+
+
+def test_dict_exporter_light_node_slots():
+    """Export populated inherited slots without exporting internal links."""
+
+    class NamedNode(LightNodeMixin):
+        __slots__ = ("name",)
+
+    class SlottedNode(NamedNode):
+        __slots__ = ("count", "optional")
+
+    root = SlottedNode()
+    root.name = "root"
+    root.count = 1
+    child = SlottedNode()
+    child.name = "child"
+    child.count = 2
+    child.optional = None
+    child.parent = root
+
+    assert DictExporter().export(root) == {
+        "name": "root",
+        "count": 1,
+        "children": [{"name": "child", "count": 2, "optional": None}],
+    }
+
+
+def test_dict_exporter_slots_with_instance_dictionary():
+    """Keep both normal and slotted attributes when a node uses both."""
+
+    class MixedNode(LightNodeMixin):
+        __slots__ = ("__dict__", "score")
+
+    root = MixedNode()
+    root.score = 7
+    root.label = "root"
+
+    assert DictExporter().export(root) == {"score": 7, "label": "root"}
