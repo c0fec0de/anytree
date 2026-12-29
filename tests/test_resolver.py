@@ -35,6 +35,22 @@ def test_get():
         r.get(sub0sub0, "/bar")
 
 
+def test_get_literal_dot():
+    """Resolve a child named '.' only when explicitly requested."""
+    root = Node("root")
+    parent = Node("parent", parent=root)
+    dot = Node(".", parent=parent)
+    leaf = Node("leaf", parent=dot)
+    resolver = Resolver()
+    assert resolver.get(root, "/root/parent/.") is parent
+    assert resolver.get(root, "/root/parent/.", strict=True) is dot
+    assert resolver.get(parent, "./leaf", strict=True) is leaf
+    assert resolver.get(dot, ".././", strict=True) is dot
+    with raises(at.ChildResolverError):
+        resolver.get(leaf, ".", strict=True)
+    assert Resolver(relax=True).get(leaf, ".", strict=True) is None
+
+
 def test_get_relaxed():
     """Get in relaxed mode."""
     top = at.Node("top", parent=None)
