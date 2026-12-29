@@ -25,9 +25,13 @@ class Resolver:
         self.ignorecase = ignorecase
         self.relax = relax
 
-    def get(self, node, path):
+    def get(self, node, path, *, strict=False):
         """
         Return instance at `path`.
+
+        Set ``strict=True`` to resolve a ``.`` segment as a child named ``.``
+        instead of staying at the current node. Empty segments and ``..``
+        keep their usual meaning.
 
         An example module tree:
 
@@ -113,7 +117,7 @@ class Resolver:
                         return None
                     raise RootResolverError(node)
                 node = parent
-            elif part in ("", "."):
+            elif part == "" or (part == "." and not strict):
                 pass
             else:
                 node = self.__get(node, part)
