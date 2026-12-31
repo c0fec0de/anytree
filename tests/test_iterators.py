@@ -153,3 +153,20 @@ def test_zigzaggroup():
     eq_(next(it), (f,))
     eq_(next(it), (g, b))
     eq_(list(it), [(a, d, i), (h, e, c)])
+
+
+def test_zigzaggroup_stop_on_repeated_name():
+    """Check the root only once when pruning repeated names."""
+    root = Node("root")
+    a = Node("a", parent=root)
+    b = Node("b", parent=root)
+    Node("a", parent=b)
+    seen = set()
+
+    def stop(node):
+        if node.name in seen:
+            return True
+        seen.add(node.name)
+        return False
+
+    eq_(list(ZigZagGroupIter(root, stop=stop)), [(root,), (b, a)])

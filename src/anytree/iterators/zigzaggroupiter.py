@@ -50,7 +50,7 @@ class ZigZagGroupIter(AbstractIter):
         if children:
             if ASSERTIONS:  # pragma: no branch
                 assert len(children) == 1
-            _iter = LevelOrderGroupIter(children[0], filter_, stop, maxlevel)
+            _iter = LevelOrderGroupIter._iter(children, filter_, stop, maxlevel)
             while True:
                 try:
                     yield next(_iter)
