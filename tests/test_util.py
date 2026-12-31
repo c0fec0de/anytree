@@ -42,3 +42,23 @@ def test_rightsibling():
     eq_(rightsibling(jet), jan)
     eq_(rightsibling(jan), joe)
     eq_(rightsibling(joe), None)
+
+
+def test_siblings_with_equal_nodes():
+    """Distinct nodes with equal names still have their own positions."""
+
+    class NamedNode(Node):
+        def __eq__(self, other):
+            return isinstance(other, NamedNode) and self.name == other.name
+
+    parent = Node("parent")
+    first = NamedNode("same", parent=parent)
+    middle = NamedNode("same", parent=parent)
+    last = NamedNode("same", parent=parent)
+
+    assert leftsibling(first) is None
+    assert rightsibling(first) is middle
+    assert leftsibling(middle) is first
+    assert rightsibling(middle) is last
+    assert leftsibling(last) is middle
+    assert rightsibling(last) is None

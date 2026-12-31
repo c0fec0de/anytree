@@ -34,6 +34,13 @@ def commonancestors(*nodes):
     return tuple(common)
 
 
+def _child_index(children, node):
+    for index, child in enumerate(children):
+        if child is node:
+            return index
+    raise ValueError("Node is not a child of its parent.")
+
+
 def leftsibling(node):
     """
     Return Left Sibling of `node`.
@@ -54,7 +61,7 @@ def leftsibling(node):
     """
     if node.parent:
         pchildren = node.parent.children
-        idx = pchildren.index(node)
+        idx = _child_index(pchildren, node)
         if idx:
             return pchildren[idx - 1]
     return None
@@ -80,7 +87,7 @@ def rightsibling(node):
     """
     if node.parent:
         pchildren = node.parent.children
-        idx = pchildren.index(node)
+        idx = _child_index(pchildren, node)
         try:
             return pchildren[idx + 1]
         except IndexError:
