@@ -174,6 +174,10 @@ class Resolver:
 
         >>> resolver.glob(top, "bar*")
         []
+        >>> resolver.glob(top, "sub0/bar*")
+        []
+        >>> resolver.glob(top, "sub1/*/missing")
+        []
         >>> resolver.glob(top, "sub2")
         Traceback (most recent call last):
           ...
@@ -265,17 +269,16 @@ class Resolver:
                     pass
             return matches
 
-        matches = self.__find(node, name, remainder)
-        if not matches and not Resolver.is_wildcard(name) and not self.relax:
-            raise ChildResolverError(node, name, self.pathattr)
-        return matches
+        return self.__find(node, name, remainder)
 
     def __find(self, node, pat, remainder):
         matches = []
+        matched_child = False
         for child in node.children:
             name = _getattr(child, self.pathattr)
             try:
                 if self.__match(name, pat):
+                    matched_child = True
                     if remainder:
                         matches += self.__glob(child, remainder)
                     else:
@@ -283,6 +286,8 @@ class Resolver:
             except ResolverError as exc:
                 if not Resolver.is_wildcard(pat):
                     raise exc
+        if not matched_child and not Resolver.is_wildcard(pat) and not self.relax:
+            raise ChildResolverError(node, pat, self.pathattr)
         return matches
 
     @staticmethod
